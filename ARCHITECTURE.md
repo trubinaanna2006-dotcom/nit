@@ -1,6 +1,6 @@
 # Архитектура «Нити»
 
-Клиентское приложение на JavaScript и React 19. Vite 8 запускает сервер разработки и собирает статические файлы. Интерфейс использует Tailwind CSS 4, CSS проекта, shadcn/ui, Radix UI для диалогов, подписей и прогресса и Lucide React для иконок. Токены заданы в `src/theme.css`, Rubik и Nunito Sans подключены через Fontsource.
+Клиентское приложение на JavaScript и React 19. Vite 8.3.8 запускает сервер разработки и собирает статические файлы. Интерфейс использует Tailwind CSS 4, CSS проекта, shadcn/ui, Radix UI для диалогов, подписей и прогресса и Lucide React для иконок. Токены заданы в `src/theme.css`, Rubik и Nunito Sans подключены через Fontsource.
 
 ## Компоненты
 

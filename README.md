@@ -23,7 +23,7 @@ npm run dev
 
 ## Технологии
 
-JavaScript, React 19, Vite 8, Tailwind CSS 4, локальные компоненты shadcn/ui на базе Radix UI, иконки Lucide React и шрифты Fontsource.
+JavaScript, React 19, Vite 8.3.8, Tailwind CSS 4, локальные компоненты shadcn/ui на базе Radix UI, иконки Lucide React и шрифты Fontsource.
 
 ## Данные и ограничения
 
