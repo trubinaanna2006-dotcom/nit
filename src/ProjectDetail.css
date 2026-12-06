@@ -1,0 +1,108 @@
+html:has(.project-detail), body:has(.project-detail) {
+  min-height: 100dvh;
+  background: var(--background);
+}
+.project-detail {
+  max-width: var(--spacing-content);
+  padding: 32px 16px 48px;
+  color: var(--foreground);
+  font: 400 16px/24px var(--font-body);
+  overflow-wrap: anywhere;
+}
+.project-detail :is(h1, h2, h3) {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+.project-detail h1 { font-weight: 800; }
+.project-detail .nit-brand { margin-bottom: 16px; }
+.project-detail h1 { font-size: 34px; line-height: 38px; margin: 24px 0 8px; }
+.project-detail h2 { font-size: 24px; line-height: 30px; margin: 0; }
+.project-detail h3 { font-size: 20px; line-height: 26px; margin: 0; }
+.detail-layout, .detail-density { display: grid; gap: 16px; min-width: 0; }
+.detail-layout { margin-top: 24px; align-items: start; }
+.project-detail .detail-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  padding: 16px;
+  box-shadow: none;
+  gap: 12px;
+}
+.detail-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.detail-controls output {
+  font-family: var(--font-heading);
+  font-size: clamp(40px, 4vw, 48px);
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.project-detail .detail-round {
+  width: var(--spacing-counter-button);
+  height: var(--spacing-counter-button);
+  border-radius: var(--radius-pill);
+  font-size: 24px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.project-detail .detail-pill { min-height: var(--spacing-control); border-radius: var(--radius-pill); }
+.project-detail .detail-progress { height: var(--spacing-progress); background: var(--surface-inset); }
+.detail-progress [data-slot="progress-indicator"] { background: var(--progress-fill); }
+.project-detail input { min-height: var(--spacing-control); min-width: 0; background: var(--input-surface); }
+.project-detail label { margin: 0 0 4px; }
+.project-detail [aria-invalid="true"] { border-color: var(--destructive); }
+.project-detail .error { color: var(--destructive); }
+.project-detail :is(button, input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.detail-counter p { margin: 4px 0; }
+.detail-feedback {
+  border-radius: var(--radius-card);
+  padding: 16px;
+  color: var(--foreground);
+}
+.detail-feedback p { margin: 0; }
+.detail-feedback p + p, .detail-success strong + p { margin-top: 8px; }
+.detail-feedback { display: flex; align-items: flex-start; gap: 8px; }
+.detail-success {
+  background: var(--density-success);
+
+}
+.detail-advice { background: var(--density-advice); }
+.detail-feedback svg { flex-shrink: 0; margin-top: 3px; }
+.detail-goal { display: grid; gap: 8px; }
+@media (min-width: 640px) {
+  .project-detail { padding-inline: 24px; }
+  .project-detail .detail-panel { padding: 24px; }
+}
+@media (min-width: 1024px) {
+  .project-detail { padding-inline: 32px; }
+  .project-detail h1 { font-size: 48px; line-height: 52px; }
+  .detail-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+  .detail-density { grid-column: 1; grid-row: 1; }
+  .detail-counter { grid-column: 2; grid-row: 1; }
+}
+
+.density-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--muted-foreground); font-size: 14px; }
+.density-note svg { flex: none; margin-top: 4px; }
+.density-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.density-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.density-sample h4 { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
+.density-fields { display: grid; gap: 8px; }
+.density-fields label { line-height: 1.3; }
+.project-detail .density-fields input { height: var(--spacing-control); }
+.density-result { margin: 8px 0 0; padding: 4px 8px; background: var(--surface-inset); border-radius: 8px; font-variant-numeric: tabular-nums; }
+.density-conclusions { display: grid; gap: 8px; }
+
+.project-detail .detail-round:focus-visible { box-shadow: none; }
+.project-detail label, .detail-feedback strong { font-weight: 600; }
+.project-detail label { font-size: 14px; }
+.detail-feedback { font-size: 16px; line-height: 24px; }

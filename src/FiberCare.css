@@ -1,0 +1,67 @@
+.fiber-care {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-inset);
+}
+
+.fiber-care > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font: 700 16px/22px var(--font-heading);
+}
+
+.fiber-care > summary::-webkit-details-marker { display: none; }
+.fiber-care > summary svg { flex: none; }
+.fiber-chevron { margin-inline-start: auto; }
+.fiber-care[open] .fiber-chevron { transform: rotate(180deg); }
+.fiber-care :is(summary, button, input, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.fiber-note { color: var(--muted-foreground); font-size: 14px; }
+.fiber-care p { margin: 4px 0 0; }
+.fiber-rows { display: grid; gap: 12px; margin-block: 12px; }
+.fiber-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(56px, 80px) auto;
+  gap: 6px 8px;
+  align-items: end;
+}
+.fiber-row > div { min-width: 0; }
+.fiber-row label { display: block; margin: 0 0 4px; font-size: 14px; }
+.fiber-row [data-slot="native-select-wrapper"] { width: 100%; }
+.fiber-row :is(input, select) { width: 100%; height: 44px; background: var(--card); }
+.fiber-row select { padding-inline: 8px 28px; }
+.fiber-row [data-slot="native-select-icon"] { right: 8px; }
+.fiber-row [aria-invalid="true"] { border-color: var(--destructive); }
+.fiber-custom, .fiber-field-error { grid-column: 1 / -1; }
+.fiber-field-error { font-size: 14px; }
+.fiber-care :is(.fiber-remove, .fiber-add) {
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--primary);
+  border: 1px solid var(--border);
+}
+.fiber-care .fiber-remove { width: 44px; }
+.fiber-total { margin-top: 12px; font-size: 14px; }
+.fiber-advice {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.fiber-advice h4 { margin: 12px 0 0; font: 700 16px/22px var(--font-heading); }
+.fiber-advice h4:first-child { margin-top: 0; }
+
+@media (max-width: 639px) {
+  .fiber-row :is(input, select) { font-size: 16px; }
+}

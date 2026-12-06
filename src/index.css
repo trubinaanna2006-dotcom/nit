@@ -1,0 +1,24 @@
+@import "./theme.css";
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: #24242a;
+  background: #fafafa;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 44rem; margin: auto; padding: 2rem 1rem; }
+header { font-weight: 700; }
+h2 { margin-top: 0; }
+button, input, select { font: inherit; padding: .55rem .75rem; }
+button { cursor: pointer; }
+ul { padding: 0; list-style: none; }
+li + li { margin-top: .5rem; }
+.project { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.project span { display: block; }
+dialog { width: min(28rem, calc(100% - 2rem)); border: 1px solid #888; border-radius: .5rem; }
+dialog::backdrop { background: #0005; }
+label { display: grid; gap: .3rem; margin-top: .8rem; }
+.error { color: #a51d24; margin: .3rem 0; }
+.actions { display: flex; gap: .5rem; margin-top: 1rem; }
