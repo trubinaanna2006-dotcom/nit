@@ -1,3 +1,4 @@
+import { canIncreaseRows, changeRows, parseRowGoal, rowProgress } from './rowCounter.js'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -91,11 +92,11 @@ function ProjectWorkspace({ onLogout }) {
   const counterProject = projects.find(project => project.id === selected?.id)
   const rowCount = counterProject?.rowCount ?? 0
   const rowGoal = counterProject?.rowGoal ?? null
+  const progress = rowProgress(rowCount, rowGoal)
 
   function saveRowGoal(event) {
-    const value = event.currentTarget.value.trim()
-    const goal = value === '' ? null : Number(value)
-    if (value !== '' && (!/^\d+$/.test(value) || !Number.isSafeInteger(goal) || goal <= 0)) {
+    const goal = parseRowGoal(event.currentTarget.value)
+    if (goal === undefined) {
       setGoalError('Введите положительное целое число или оставьте поле пустым.')
       return
     }
@@ -114,8 +115,8 @@ function ProjectWorkspace({ onLogout }) {
   function changeRowCount(delta) {
     const nextProjects = readProjects().map(project => (
       project.id === selected.id
-        && !(delta > 0 && project.rowGoal != null && (project.rowCount ?? 0) >= project.rowGoal)
-        ? { ...project, rowCount: Math.max(0, (project.rowCount ?? 0) + delta) }
+        && !(delta > 0 && !canIncreaseRows(project.rowCount ?? 0, project.rowGoal))
+        ? { ...project, rowCount: changeRows(project.rowCount ?? 0, delta) }
         : project
     ))
     try {
@@ -236,11 +237,11 @@ function ProjectWorkspace({ onLogout }) {
               <div className="detail-controls">
                 <Button className="detail-round" onClick={() => changeRowCount(-1)} disabled={rowCount === 0} aria-label="Убавить один ряд">−</Button>
                 <output aria-label="Провязано рядов" aria-live="polite">{rowCount}{rowGoal !== null && ' / ' + rowGoal}</output>
-                <Button className="detail-round" onClick={() => changeRowCount(1)} disabled={rowGoal !== null && rowCount >= rowGoal} aria-label="Добавить один ряд">+</Button>
+                <Button className="detail-round" onClick={() => changeRowCount(1)} disabled={!canIncreaseRows(rowCount, rowGoal)} aria-label="Добавить один ряд">+</Button>
               </div>
               {rowGoal !== null && (
                 <>
-                  <Progress className="detail-progress" aria-label="Прогресс по рядам" aria-valuenow={Math.min(100, rowCount / rowGoal * 100)} value={Math.min(100, rowCount / rowGoal * 100)} />
+                  <Progress className="detail-progress" aria-label="Прогресс по рядам" aria-valuenow={progress} value={progress} />
                   <div aria-live="polite">
                     <p>{rowCount < rowGoal
                       ? 'Осталось ' + rowAmount(rowGoal - rowCount)

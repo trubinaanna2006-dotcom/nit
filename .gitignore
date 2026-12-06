@@ -74,3 +74,7 @@ playwright-report/
 *.njsproj
 *.sln
 *.sw?
+
+# Vitest and Playwright artifacts
+.vitest/
+playwright/.cache/

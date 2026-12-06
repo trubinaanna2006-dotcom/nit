@@ -1,3 +1,4 @@
+import { rowProgress } from './rowCounter.js'
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -69,7 +70,7 @@ export default function Projects({ projects, parameters, onSelect, open, onOpenC
                     {goal !== null && (
                       <Progress
                         className="cozy-project-progress"
-                        value={Math.min(100, rows / goal * 100)}
+                        value={rowProgress(rows, goal)}
                         aria-label={`Прогресс проекта «${project.name}»`}
                       />
                     )}
