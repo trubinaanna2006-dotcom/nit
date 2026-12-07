@@ -29,7 +29,7 @@ export function Brand({ children }) {
   return <header className="nit-brand"><Yarn className="nit-brand-mark" />Нить{children}</header>
 }
 
-export default function Projects({ projects, parameters, onSelect, open, onOpenChange, onCreate, errors, types, onDelete, contentRef }) {
+export default function Projects({ projects, parameters, onSelect, open, onOpenChange, onCreate, errors, types, busy, onDelete, contentRef }) {
   const empty = projects.length === 0
   const createButton = (
     <DialogTrigger asChild>
@@ -82,40 +82,40 @@ export default function Projects({ projects, parameters, onSelect, open, onOpenC
         )}
       </section>
 
-      <ProjectForm onSubmit={onCreate} errors={errors} types={types} />
+      <ProjectForm onSubmit={onCreate} errors={errors} types={types} busy={busy} />
     </Dialog>
   )
 }
 
-export function ProjectForm({ project, onSubmit, errors, types }) {
+export function ProjectForm({ project, onSubmit, errors, types, busy }) {
   return (
     <DialogContent className="cozy-dialog" showCloseButton={false} aria-describedby={undefined}>
       <DialogTitle className="cozy-dialog-title">{project ? "Редактировать проект" : "Создать проект"}</DialogTitle>
       <form className="cozy-form" onSubmit={onSubmit} noValidate>
         <div>
           <Label htmlFor="project-name">Название изделия (обязательно)</Label>
-          <Input id="project-name" name="name" defaultValue={project?.name ?? ''} required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} />
+          <Input id="project-name" name="name" disabled={busy} defaultValue={project?.name ?? ''} required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} />
           {errors.name && <p className="cozy-error" id="name-error" role="alert">{errors.name}</p>}
         </div>
         <div>
           <Label htmlFor="project-type">Тип изделия</Label>
-          <NativeSelect id="project-type" name="type" defaultValue={project?.type ?? ''}>
+          <NativeSelect id="project-type" name="type" disabled={busy} defaultValue={project?.type ?? ''}>
             <NativeSelectOption value="">Не выбран</NativeSelectOption>
             {types.map(type => <NativeSelectOption key={type}>{type}</NativeSelectOption>)}
           </NativeSelect>
         </div>
         <div>
           <Label htmlFor="project-yarn">Пряжа</Label>
-          <Input id="project-yarn" name="yarn" defaultValue={project?.yarn ?? ''} />
+          <Input id="project-yarn" name="yarn" disabled={busy} defaultValue={project?.yarn ?? ''} />
         </div>
         <div>
           <Label htmlFor="project-needles">Размер спиц, мм</Label>
-          <Input id="project-needles" name="needles" defaultValue={project?.needles ?? ''} inputMode="decimal" aria-invalid={Boolean(errors.needles)} aria-describedby={errors.needles ? 'needles-error' : undefined} />
+          <Input id="project-needles" name="needles" disabled={busy} defaultValue={project?.needles ?? ''} inputMode="decimal" aria-invalid={Boolean(errors.needles)} aria-describedby={errors.needles ? 'needles-error' : undefined} />
           {errors.needles && <p className="cozy-error" id="needles-error" role="alert">{errors.needles}</p>}
         </div>
         {errors.storage && <p className="cozy-error" role="alert">{errors.storage}</p>}
         <div className="cozy-actions">
-          <Button className="cozy-primary" type="submit">{project ? "Сохранить изменения" : "Сохранить"}</Button>
+          <Button className="cozy-primary" type="submit" disabled={busy}>{busy ? "Сохраняем…" : project ? "Сохранить изменения" : "Сохранить"}</Button>
           <DialogClose asChild>
             <Button className="cozy-secondary" variant="outline" type="button">Отмена</Button>
           </DialogClose>

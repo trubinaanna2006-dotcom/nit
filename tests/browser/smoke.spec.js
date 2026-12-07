@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('сборка загружает ресурсы и открывает список после демовхода', async ({ page, baseURL }) => {
+import { emailA, mockSupabase, testPassword } from './mockSupabase.js'
+
+test('сборка загружает ресурсы и показывает экран входа', async ({ page, baseURL }) => {
   const pageErrors = []
   const assetErrors = []
   const loaded = new Set()
@@ -16,14 +18,17 @@ test('сборка загружает ресурсы и открывает сп�
     else if (response.status() >= 400) assetErrors.push(response.url())
   })
 
+  if (!process.env.SMOKE_BASE_URL) await mockSupabase(page)
   const response = await page.goto(baseURL)
   expect(response?.ok()).toBe(true)
   await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
-  await page.getByLabel('Email', { exact: true }).fill('demo@nit.local')
-  await page.getByLabel('Пароль', { exact: true }).fill('demo123')
-  await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Создать проект' })).toBeVisible()
+  if (!process.env.SMOKE_BASE_URL) {
+    await page.getByLabel('Email', { exact: true }).fill(emailA)
+    await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
+    await page.getByRole('button', { name: 'Войти', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Создать проект' })).toBeVisible()
+  }
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   expect([...loaded]).toEqual(expect.arrayContaining(['script', 'stylesheet', 'font']))
   expect(assetErrors).toEqual([])

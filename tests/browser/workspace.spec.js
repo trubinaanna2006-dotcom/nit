@@ -1,13 +1,18 @@
 import { expect, test } from '@playwright/test'
 
+import { emailA, emailB, mockSupabase, testPassword } from './mockSupabase.js'
+
+let api
+test.beforeEach(async ({ page }) => { api = await mockSupabase(page) })
+
 const project = 'Носки для теста'
 const list = page => page.getByRole('heading', { name: 'Мои проекты' })
 const projectCard = (page, name = project) => page.getByRole('button', { name: new RegExp('^' + name) })
 
-async function login(page) {
+async function login(page, email = emailA) {
   await page.goto('/')
-  await page.getByLabel('Email', { exact: true }).fill('demo@nit.local')
-  await page.getByLabel('Пароль', { exact: true }).fill('demo123')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(list(page)).toBeVisible()
 }
@@ -46,7 +51,7 @@ async function expectCalculations(page) {
   await expect(page.getByText(/Попробуйте спицы на 0,25–0,5 мм толще/)).toBeVisible()
 }
 
-for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
   test.describe(`Основной сценарий при ширине ${viewport.width}px`, () => {
     test.use({ viewport })
 
@@ -78,6 +83,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       await goal.fill('20')
       await page.getByRole('button', { name: 'Добавить один ряд' }).click()
       await expect(count).toHaveText('1 / 20')
+      await expect(page.getByText('Изменения сохранены.')).toBeVisible()
       await page.getByRole('button', { name: 'К списку проектов' }).click()
       await expect(list(page)).toBeVisible()
       await expect(projectCard(page)).toContainText('Провязано рядов: 1 / 20')
@@ -112,7 +118,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 
 test('неверный пароль оставляет пользователя на экране входа', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel('Email', { exact: true }).fill('demo@nit.local')
+  await page.getByLabel('Email', { exact: true }).fill(emailA)
   await page.getByLabel('Пароль', { exact: true }).fill('wrong-password')
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Неверный email или пароль')
@@ -162,6 +168,7 @@ test('восстанавливает сессию и имя, а выход за�
   const openProfile = page.getByRole('button', { name: 'Мой профиль' })
   const profile = page.getByRole('dialog', { name: 'Мой профиль' })
   await openProfile.click()
+  await expect(profile.getByLabel('Email', { exact: true })).toHaveValue(emailA)
   await profile.getByLabel('Отображаемое имя').fill('Тестовый профиль')
   await profile.getByRole('button', { name: 'Сохранить', exact: true }).click()
   await expect(profile).toBeHidden()
@@ -202,4 +209,119 @@ test('ограничивает счётчик целью и сохраняет �
   await expect(progress).toHaveCount(0)
   await increase.click()
   await expect(count).toHaveText('2')
+  await expect(page.getByText('Изменения сохранены.')).toBeVisible()
+})
+
+test('регистрация запрашивает подтверждение электронной почты', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Зарегистрироваться' }).click()
+  await page.getByLabel('Имя', { exact: true }).fill('Тестовое имя')
+  await page.getByLabel('Email', { exact: true }).fill('signup@example.test')
+  await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
+  await page.getByLabel('Повторите пароль').fill('другой')
+  const submit = page.getByRole('button', { name: 'Зарегистрироваться', exact: true })
+  await submit.click()
+  await expect(page.getByRole('alert')).toHaveText('Пароли не совпадают.')
+  await page.getByLabel('Повторите пароль').fill(testPassword)
+  await submit.click()
+  await expect(page.getByRole('status')).toContainText('подтвердить почту')
+  expect(api.requests.registrations).toMatchObject([{
+    body: { email: 'signup@example.test', data: { display_name: 'Тестовое имя' } },
+    url: 'http://127.0.0.1:5187/',
+  }])
+  await expect(list(page)).toHaveCount(0)
+})
+
+test('запрашивает письмо и показывает установку пароля только после события восстановления', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Забыли пароль?' }).click()
+  await page.getByLabel('Email', { exact: true }).fill(emailA)
+  await page.getByRole('button', { name: 'Отправить ссылку' }).click()
+  await expect(page.getByRole('status')).toContainText('письмо со ссылкой')
+  expect(api.requests.recoveries).toMatchObject([{
+    body: { email: emailA }, url: 'http://127.0.0.1:5187/?recovery=1',
+  }])
+  await page.goto('/?recovery=1')
+  await expect(page.getByText(/Ссылка восстановления недействительна/)).toBeVisible()
+  await page.goto('/?recovery=1#' + api.recoveryHash())
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Новый пароль' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Новый пароль' })).toBeVisible()
+  await expect(list(page)).toHaveCount(0)
+  await page.getByLabel('Новый пароль', { exact: true }).fill('new-synthetic-password')
+  await page.getByLabel('Повторите пароль').fill('new-synthetic-password')
+  await page.getByRole('button', { name: 'Сохранить пароль' }).click()
+  await expect(list(page)).toBeVisible()
+  expect(api.requests.passwords).toEqual(['new-synthetic-password'])
+})
+
+test('очищает проекты предыдущего аккаунта при смене пользователя', async ({ page }) => {
+  await login(page)
+  await createProject(page)
+  const logout = async () => {
+    await page.getByRole('button', { name: 'Мой профиль' }).click()
+    await page.getByRole('button', { name: 'Выйти' }).click()
+    await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
+  }
+  await logout()
+  await login(page, emailB)
+  await expect(page.getByRole('heading', { name: 'У вас пока нет проектов' })).toBeVisible()
+  await expect(projectCard(page)).toHaveCount(0)
+  await logout()
+  await login(page)
+  await expect(projectCard(page)).toBeVisible()
+})
+
+test('сохраняет последние значения после быстрой серии изменений и повторяет запись после сбоя', async ({ page }) => {
+  await login(page)
+  await createProject(page)
+  const release = api.holdWrite()
+  const plus = page.getByRole('button', { name: 'Добавить один ряд' })
+  await plus.click()
+  await plus.click()
+  await plus.click()
+  await expect(page.getByRole('status', { name: 'Провязано рядов' })).toHaveText('3')
+  await expect(page.getByText('Сохраняем изменения…')).toBeVisible()
+  api.failWrites(true)
+  release()
+  await expect(page.getByRole('alert')).toContainText('Изменения пока не сохранены')
+  await expect(page.getByRole('status', { name: 'Провязано рядов' })).toHaveText('3')
+  api.failWrites(false)
+  await page.getByRole('button', { name: 'Повторить сохранение' }).click()
+  await expect(page.getByText('Изменения сохранены.')).toBeVisible()
+  await page.reload()
+  await projectCard(page).click()
+  await expect(page.getByRole('status', { name: 'Провязано рядов' })).toHaveText('3')
+})
+
+test('после отказа обновить истёкшую сессию снова требует вход', async ({ page }) => {
+  await login(page)
+  await createProject(page)
+  api.expireSession()
+  await page.evaluate(() => {
+    const key = 'sb-nit-test-auth-token'
+    const session = JSON.parse(localStorage.getItem(key))
+    localStorage.setItem(key, JSON.stringify({ ...session, expires_at: 1 }))
+  })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
+  await expect(projectCard(page)).toHaveCount(0)
+})
+
+test('ошибка загрузки предлагает повтор и не подставляет старые локальные проекты', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('nit.projects', JSON.stringify([{ name: 'Старый локальный проект' }]))
+  })
+  api.failReads(true)
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill(emailA)
+  await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить проекты', { timeout: 15_000 })
+  await expect(page.getByText('Старый локальный проект')).toHaveCount(0)
+  api.failReads(false)
+  await page.getByRole('button', { name: 'Повторить загрузку' }).click()
+  await expect(page.getByRole('heading', { name: 'У вас пока нет проектов' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('nit.projects'))).toContain('Старый локальный проект')
 })

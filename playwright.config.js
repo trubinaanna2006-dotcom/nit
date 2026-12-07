@@ -10,5 +10,6 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 5187 --strictPort',
     url: appUrl,
+    env: { VITE_SUPABASE_URL: 'https://nit-test.invalid', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_isolated' },
   },
 })
