@@ -116,6 +116,11 @@ export function Login({ client, recovery, onPasswordSaved, notice }) {
             <div>
               <Label htmlFor="login-password">{recovery ? 'Новый пароль' : 'Пароль'}</Label>
               <Input id="login-password" name="password" type="password" autoComplete={needsConfirmation ? 'new-password' : 'current-password'} required />
+              {screen === 'login' && (
+                <div className="nit-auth-forgot">
+                  <Button className="nit-auth-action" variant="link" type="button" disabled={busy} onClick={() => navigate('recover')}>Забыли пароль?</Button>
+                </div>
+              )}
             </div>
           )}
           {needsConfirmation && (
@@ -127,14 +132,21 @@ export function Login({ client, recovery, onPasswordSaved, notice }) {
           <Button className="cozy-primary" type="submit" disabled={busy}>{busy ? 'Отправляем…' : action}</Button>
         </form>
         {!recovery && (
-          <nav className="nit-auth-links" aria-label="Действия с аккаунтом">
+          <div className="nit-auth-actions">
             {screen === 'login' ? (
               <>
-                <Button variant="link" disabled={busy} onClick={() => navigate('register')}>Зарегистрироваться</Button>
-                <Button variant="link" disabled={busy} onClick={() => navigate('recover')}>Забыли пароль?</Button>
+                <span>Нет аккаунта?</span>
+                <Button className="nit-auth-action" variant="link" type="button" disabled={busy} onClick={() => navigate('register')}>Зарегистрироваться</Button>
               </>
-            ) : <Button variant="link" disabled={busy} onClick={() => navigate('login')}>Ко входу</Button>}
-          </nav>
+            ) : (
+              <>
+                {screen === 'register' && <span>Уже есть аккаунт?</span>}
+                <Button className="nit-auth-action" variant="link" type="button" disabled={busy} onClick={() => navigate('login')}>
+                  {screen === 'register' ? 'Войти' : 'Вернуться ко входу'}
+                </Button>
+              </>
+            )}
+          </div>
         )}
       </Card>
     </main>

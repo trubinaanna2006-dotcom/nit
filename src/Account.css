@@ -24,16 +24,43 @@ body:has(.nit-login) {
   box-shadow: none;
 }
 
-.nit-auth-links {
+.nit-auth-forgot {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
+  justify-content: flex-end;
 }
 
-.nit-auth-links button {
+.nit-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nit-login .nit-auth-action {
+  appearance: none;
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--terracotta);
-  padding-inline: 0;
+  font: 600 14px/20px var(--font-body);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.nit-login .nit-auth-action:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.nit-login .nit-auth-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .nit-brand:has(.nit-profile-button) {
