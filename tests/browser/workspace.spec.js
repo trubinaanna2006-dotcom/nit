@@ -10,7 +10,7 @@ const list = page => page.getByRole('heading', { name: 'Мои проекты' }
 const projectCard = (page, name = project) => page.getByRole('button', { name: new RegExp('^' + name) })
 
 async function login(page, email = emailA) {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
@@ -117,7 +117,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 }
 
 test('неверный пароль оставляет пользователя на экране входа', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByLabel('Email', { exact: true }).fill(emailA)
   await page.getByLabel('Пароль', { exact: true }).fill('wrong-password')
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
@@ -259,8 +259,8 @@ test('ограничивает счётчик целью и сохраняет �
   await expect(page.getByText('Изменения сохранены.')).toBeVisible()
 })
 
-test('регистрация запрашивает подтверждение электронной почты', async ({ page }) => {
-  await page.goto('/')
+test('регистрация запрашивает подтверждение электронной почты', async ({ page, baseURL }) => {
+  await page.goto('./')
   await page.getByRole('button', { name: 'Зарегистрироваться' }).click()
   await page.getByLabel('Имя', { exact: true }).fill('Тестовое имя')
   await page.getByLabel('Email', { exact: true }).fill('signup@example.test')
@@ -274,23 +274,23 @@ test('регистрация запрашивает подтверждение �
   await expect(page.getByRole('status')).toContainText('подтвердить почту')
   expect(api.requests.registrations).toMatchObject([{
     body: { email: 'signup@example.test', data: { display_name: 'Тестовое имя' } },
-    url: 'http://127.0.0.1:5187/',
+    url: baseURL,
   }])
   await expect(list(page)).toHaveCount(0)
 })
 
-test('запрашивает письмо и показывает установку пароля только после события восстановления', async ({ page }) => {
-  await page.goto('/')
+test('запрашивает письмо и показывает установку пароля только после события восстановления', async ({ page, baseURL }) => {
+  await page.goto('./')
   await page.getByRole('button', { name: 'Забыли пароль?' }).click()
   await page.getByLabel('Email', { exact: true }).fill(emailA)
   await page.getByRole('button', { name: 'Отправить ссылку' }).click()
   await expect(page.getByRole('status')).toContainText('письмо со ссылкой')
   expect(api.requests.recoveries).toMatchObject([{
-    body: { email: emailA }, url: 'http://127.0.0.1:5187/?recovery=1',
+    body: { email: emailA }, url: new URL('?recovery=1', baseURL).href,
   }])
-  await page.goto('/?recovery=1')
+  await page.goto('./?recovery=1')
   await expect(page.getByText(/Ссылка восстановления недействительна/)).toBeVisible()
-  await page.goto('/?recovery=1#' + api.recoveryHash())
+  await page.goto('./?recovery=1#' + api.recoveryHash())
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Новый пароль' })).toBeVisible()
   await page.reload()
@@ -361,7 +361,7 @@ test('ошибка загрузки предлагает повтор и не п
     localStorage.setItem('nit.projects', JSON.stringify([{ name: 'Старый локальный проект' }]))
   })
   api.failReads(true)
-  await page.goto('/')
+  await page.goto('./')
   await page.getByLabel('Email', { exact: true }).fill(emailA)
   await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()

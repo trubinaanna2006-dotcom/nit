@@ -18,11 +18,17 @@ test('сборка загружает ресурсы и показывает э�
     else if (response.status() >= 400) assetErrors.push(response.url())
   })
 
-  if (!process.env.SMOKE_BASE_URL) await mockSupabase(page)
+  const isolated = !process.env.SMOKE_BASE_URL && process.env.SMOKE_LOCAL_DIST !== '1'
+  if (isolated) await mockSupabase(page)
   const response = await page.goto(baseURL)
   expect(response?.ok()).toBe(true)
+  await expect(page.locator('main .nit-brand .nit-brand-mark')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
-  if (!process.env.SMOKE_BASE_URL) {
+  expect((await page.reload())?.ok()).toBe(true)
+  await expect(page.getByLabel('Email', { exact: true })).toBeEditable()
+  await expect(page.getByLabel('Пароль', { exact: true })).toBeEditable()
+  await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeEnabled()
+  if (isolated) {
     await page.getByLabel('Email', { exact: true }).fill(emailA)
     await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
     await page.getByRole('button', { name: 'Войти', exact: true }).click()
