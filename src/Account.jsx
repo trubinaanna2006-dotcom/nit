@@ -153,6 +153,10 @@ export function Login({ client, recovery, onPasswordSaved, notice }) {
   )
 }
 
+function confirmProfileSave(row, id, name) {
+  if (row?.id !== id || row.display_name !== name) throw new Error('Сохранение профиля не подтверждено.')
+}
+
 export function Profile({ client, user, onLogout }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
@@ -200,14 +204,19 @@ export function Profile({ client, user, onLogout }) {
     try {
       const table = client.from('profiles')
       if (!profile) {
-        const { error: insertError } = await table.insert({ id: user.id, display_name })
-        if (insertError && insertError.code !== '23505') throw insertError
+        const { data, error: insertError } = await table.insert({ id: user.id, display_name })
+          .select('id,display_name').single()
         if (!insertError) {
+          confirmProfileSave(data, user.id, display_name)
           setOpen(false)
           return
         }
+        // Another tab can create the profile between opening the dialog and saving.
+        if (insertError.code !== '23505') throw insertError
       }
-      await result(table.update({ display_name }).eq('id', user.id).select('id').single())
+      const updated = await result(table.update({ display_name }).eq('id', user.id)
+        .select('id,display_name').single())
+      confirmProfileSave(updated, user.id, display_name)
       setOpen(false)
     } catch {
       setError('Не удалось сохранить имя. Проверьте соединение и попробуйте снова.')

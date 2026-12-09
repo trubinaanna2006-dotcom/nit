@@ -1,6 +1,7 @@
 const endpoint = 'https://nit-test.invalid'
 export const testPassword = 'synthetic-only-password'
 export const emailA = 'account-a@example.test'
+export const authDisplayName = 'Имя из регистрации'
 export const emailB = 'account-b@example.test'
 
 function token(user) {
@@ -13,7 +14,8 @@ function token(user) {
 export async function mockSupabase(page) {
   const users = [emailA, emailB].map((email, index) => ({
     id: '00000000-0000-4000-8000-00000000000' + (index + 1),
-    email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {},
+    email, aud: 'authenticated', role: 'authenticated', app_metadata: {},
+    user_metadata: { display_name: authDisplayName },
     email_confirmed_at: '2026-12-01T10:00:00Z',
   }))
   const rows = new Map()
@@ -22,7 +24,8 @@ export async function mockSupabase(page) {
   let nextWrite
   let rejectRefresh = false
   let rejectReads = false
-  const requests = { registrations: [], recoveries: [], passwords: [] }
+  let profileWriteResponse
+  const requests = { registrations: [], recoveries: [], passwords: [], profileWrites: [] }
   const session = user => ({
     user, access_token: token(user), refresh_token: user.id,
     expires_in: 3600, token_type: 'bearer',
@@ -85,6 +88,13 @@ export async function mockSupabase(page) {
       await wait
     }
     if (rejectWrites) return route.abort('internetdisconnected')
+    if (!projects && ['POST', 'PATCH'].includes(method)) {
+      requests.profileWrites.push({ method, body })
+      if (profileWriteResponse === 'error') return json({ code: 'XX000', message: 'Save failed' }, 500)
+      if (profileWriteResponse === 'empty') return route.fulfill({ status: 201 })
+      if (method === 'POST' && records.has(body.id)) return json({ code: '23505', message: 'Duplicate profile' }, 409)
+      if (method === 'PATCH' && Object.hasOwn(body, 'id')) return deny()
+    }
     if (method === 'POST') {
       if (body[owner] !== user.id) return deny()
       const row = projects ? {
@@ -107,6 +117,8 @@ export async function mockSupabase(page) {
 
   return {
     requests,
+    profileWriteResponse: value => { profileWriteResponse = value },
+    profileName: () => profiles.get(users[0].id)?.display_name,
     failReads: value => { rejectReads = value },
     expireSession: () => { rejectRefresh = true },
     failWrites: value => { rejectWrites = value },

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { emailA, emailB, mockSupabase, testPassword } from './mockSupabase.js'
+import { authDisplayName, emailA, emailB, mockSupabase, testPassword } from './mockSupabase.js'
 
 let api
 test.beforeEach(async ({ page }) => { api = await mockSupabase(page) })
@@ -183,6 +183,53 @@ test('восстанавливает сессию и имя, а выход за�
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible()
   await expect(list(page)).toHaveCount(0)
 })
+
+test('создаёт отсутствующий профиль даже с именем из метаданных и обновляет его при повторном сохранении', async ({ page }) => {
+  await login(page)
+  const open = page.getByRole('button', { name: 'Мой профиль' })
+  const profile = page.getByRole('dialog', { name: 'Мой профиль' })
+  const name = profile.getByLabel('Отображаемое имя')
+  const save = profile.getByRole('button', { name: 'Сохранить', exact: true })
+  expect(api.profileName()).toBeUndefined()
+  await open.click()
+  await expect(name).toHaveValue(authDisplayName)
+  await save.click()
+  await expect(profile).toBeHidden()
+  expect(api.profileName()).toBe(authDisplayName)
+
+  await open.click()
+  await name.fill('Новое имя профиля')
+  await save.click()
+  await expect(profile).toBeHidden()
+  expect(api.requests.profileWrites.map(write => write.method)).toEqual(['POST', 'PATCH'])
+  expect(api.requests.profileWrites[1].body).toEqual({ display_name: 'Новое имя профиля' })
+
+  await open.click()
+  await profile.getByRole('button', { name: 'Выйти' }).click()
+  await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
+  await login(page)
+  await open.click()
+  await expect(name).toHaveValue('Новое имя профиля')
+})
+
+for (const [response, label] of [['error', 'ошибке сервера'], ['empty', 'ответе без подтверждённой строки']]) {
+  test(`оставляет профиль открытым при ${label} и позволяет повторить сохранение`, async ({ page }) => {
+    await login(page)
+    const profile = page.getByRole('dialog', { name: 'Мой профиль' })
+    await page.getByRole('button', { name: 'Мой профиль' }).click()
+    await profile.getByLabel('Отображаемое имя').fill('Имя для повторного сохранения')
+    const save = profile.getByRole('button', { name: 'Сохранить', exact: true })
+    api.profileWriteResponse(response)
+    await save.click()
+    await expect(profile.getByText('Не удалось сохранить имя.', { exact: false })).toBeVisible()
+    await expect(profile.getByLabel('Отображаемое имя')).toHaveValue('Имя для повторного сохранения')
+    expect(api.profileName()).toBeUndefined()
+    api.profileWriteResponse(undefined)
+    await save.click()
+    await expect(profile).toBeHidden()
+    expect(api.profileName()).toBe('Имя для повторного сохранения')
+  })
+}
 
 test('ограничивает счётчик целью и сохраняет количество рядов при её изменении', async ({ page }) => {
   await login(page)
