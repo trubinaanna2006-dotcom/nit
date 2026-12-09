@@ -18,11 +18,30 @@ npm run dev
 
 `npm run build` собирает приложение в `dist`. `npm run preview` запускает локальный просмотр сборки. `npm run lint` запускает Oxlint.
 
+## GitHub Actions и Pages
+
+Адрес приложения после успешного развёртывания — [trubinaanna2006-dotcom.github.io/nit/](https://trubinaanna2006-dotcom.github.io/nit/). Сборка `npm run build:pages` использует путь `/nit/`. Для просмотра этой сборки локально запустите `npm run preview -- --mode pages` и откройте `/nit/`.
+
+1. В [настройках переменных Actions](https://github.com/trubinaanna2006-dotcom/nit/settings/variables/actions) откройте **Variables → New repository variable**. Создайте `VITE_SUPABASE_URL` с HTTPS URL проекта и `VITE_SUPABASE_PUBLISHABLE_KEY` с ключом, начинающимся на `sb_publishable_`. Возьмите значения из локального `.env.local`.
+2. В [настройках Pages](https://github.com/trubinaanna2006-dotcom/nit/settings/pages) выберите **Build and deployment → Source → GitHub Actions**.
+3. Для ручного запуска откройте [CI and GitHub Pages](https://github.com/trubinaanna2006-dotcom/nit/actions/workflows/ci-cd.yml), выберите **Run workflow → main → Run workflow**.
+
+Обе переменные `VITE_` входят в клиентскую сборку. Доступ к данным защищают пользовательские сессии Supabase Auth и RLS. Пароль базы, `service_role`, приватный ключ и данные тестовых аккаунтов workflow не использует. Если публичные параметры отсутствуют или не соответствуют ожидаемому формату, `build:pages` завершится с ошибкой до публикации.
+
+Проверки запускаются при push в `main`, pull request в `main` и вручную. Workflow использует Node.js 26 LTS, `npm ci` с кэшем npm, `npm audit --audit-level=high`, линтинг, модульные тесты с отчётом покрытия, сборку, Chromium для E2E и изолированный smoke-тест. Отчёт `coverage` доступен в артефактах запуска. Публикация запускается только из `main` после всех проверок. Workflow проверяет готовый `dist` через локальный preview и отправляет тот же артефакт в Pages. После развёртывания workflow сверяет опубликованный `index.html` и проверяет публичный HTTPS-адрес реальным браузером.
+
 ## Настройка Supabase Auth
 
-1. В проекте `nit` откройте **Authentication → URL Configuration**. Для локальной проверки задайте **Site URL** `http://localhost:5173/`. В **Redirect URLs** добавьте `http://localhost:5173/` и `http://localhost:5173/?recovery=1`. Если работаете по `127.0.0.1`, добавьте оба соответствующих URL с этим хостом и открывайте приложение по выбранному адресу.
+1. В проекте `nit` откройте **Authentication → URL Configuration**. После публикации выберите **Site URL** `https://trubinaanna2006-dotcom.github.io/nit/`. Для подтверждения регистрации и восстановления пароля добавьте в **Redirect URLs** точные адреса:
+
+   - `https://trubinaanna2006-dotcom.github.io/nit/`
+   - `https://trubinaanna2006-dotcom.github.io/nit/?recovery=1`
+   - `http://localhost:5173/`
+   - `http://localhost:5173/?recovery=1`
+
+   При разработке через `127.0.0.1` добавьте `http://127.0.0.1:5173/` и `http://127.0.0.1:5173/?recovery=1`. До публикации можно оставить локальный **Site URL**.
 2. В **Authentication → Sign In / Providers → Email** оставьте включёнными вход по email и **Confirm email**. Подтверждение использует стандартную ссылку `{{ .ConfirmationURL }}` из шаблонов Supabase.
-3. Для доставки на адреса вне команды проекта откройте **Authentication → SMTP Settings**, включите **Custom SMTP** и внесите подтверждённый адрес отправителя, имя отправителя, хост, порт, имя пользователя и пароль SMTP-провайдера. Сохраните параметры и проверьте доставку сначала на тестовый адрес. Секреты SMTP хранятся в панели. [Документация Supabase по SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
+3. Доставка писем на адрес автора проверена. Custom SMTP пока не подключён, доставка сторонним пользователям не подтверждена. [Документация Supabase по SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
 При регистрации Supabase отправляет письмо, если в проекте включено подтверждение. «Забыли пароль?» запрашивает письмо с отдельным адресом перенаправления. После перехода по действительной ссылке приложение показывает форму нового пароля. Миграция таблиц уже выполнена для проекта `nit`.
 
@@ -39,10 +58,10 @@ npx playwright install chromium
 | `npm test` | Модульные тесты плотности, ВТО, счётчика и конфигурации клиента. |
 | `npm run test:watch` | Повторный запуск модульных тестов при изменениях. |
 | `npm run test:e2e` | Авторизацию, проекты, профиль, восстановление сессии, смену аккаунта и поведение при сбое. Основной сценарий выполняется на ширинах 1280, 390 и 320 px. |
-| `npm run test:smoke` | Отдельная тестовая сборка и быстрый прогон через локальный preview с проверкой ресурсов, ошибок JavaScript, входа и списка. |
+| `npm run test:smoke` | Изолированная сборка по `/nit/` и проверка ресурсов, логотипа, перезагрузки, входа и списка. |
 | `npm run test:coverage` | Покрытие трёх модулей бизнес-логики. HTML-отчёт создаётся в `coverage/index.html`. |
 
-Playwright использует изолированные контексты и подменяет HTTP-ответы Supabase на отдельном тестовом адресе. Обычные прогоны не создают пользователей в облачной базе. При заданном `SMOKE_BASE_URL` smoke проверяет только экран входа и ресурсы по полному внешнему адресу. Это отдельный режим для будущей публикации.
+Playwright использует изолированные контексты и подменяет HTTP-ответы Supabase на отдельном тестовом адресе. Обычные прогоны не создают пользователей в облачной базе. `PLAYWRIGHT_PAGES=1 npm run test:e2e` проверяет в том числе адреса авторизации под `/nit/`. Smoke-тест с `SMOKE_LOCAL_DIST=1` открывает готовый `dist`, а с `SMOKE_BASE_URL` — опубликованный сайт. В обоих режимах проверяются экран входа, ресурсы и перезагрузка без подмены HTTP-ответов и входа в аккаунт. `test:rls` запускается вручную отдельно от CI/CD.
 
 ### Проверка реальных политик доступа
 
