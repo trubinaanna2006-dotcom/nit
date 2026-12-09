@@ -24,6 +24,7 @@ test('сборка загружает ресурсы и показывает э�
   expect(response?.ok()).toBe(true)
   await expect(page.locator('main .nit-brand .nit-brand-mark')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
   expect((await page.reload())?.ok()).toBe(true)
   await expect(page.getByLabel('Email', { exact: true })).toBeEditable()
   await expect(page.getByLabel('Пароль', { exact: true })).toBeEditable()

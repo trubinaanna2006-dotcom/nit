@@ -7,6 +7,7 @@ const preview = 'npm run preview -- --mode pages --host 127.0.0.1 --port 4187 --
 
 export default defineConfig({
   testDir: './tests/browser',
+  outputDir: './test-results/smoke',
   testMatch: '**/smoke.spec.js',
   reporter: 'list',
   retries: smokeUrl && process.env.CI ? 2 : 0,

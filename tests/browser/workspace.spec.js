@@ -9,11 +9,16 @@ const project = 'Носки для теста'
 const list = page => page.getByRole('heading', { name: 'Мои проекты' })
 const projectCard = (page, name = project) => page.getByRole('button', { name: new RegExp('^' + name) })
 
-async function login(page, email = emailA) {
+async function submitLogin(page, email = emailA) {
   await page.goto('./')
+  await expect(page.locator('.nit-splash')).toHaveCount(0)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
+}
+
+async function login(page, email = emailA) {
+  await submitLogin(page, email)
   await expect(list(page)).toBeVisible()
 }
 
@@ -361,10 +366,7 @@ test('ошибка загрузки предлагает повтор и не п
     localStorage.setItem('nit.projects', JSON.stringify([{ name: 'Старый локальный проект' }]))
   })
   api.failReads(true)
-  await page.goto('./')
-  await page.getByLabel('Email', { exact: true }).fill(emailA)
-  await page.getByLabel('Пароль', { exact: true }).fill(testPassword)
-  await page.getByRole('button', { name: 'Войти', exact: true }).click()
+  await submitLogin(page)
   await expect(page.getByRole('alert')).toContainText('Не удалось загрузить проекты', { timeout: 15_000 })
   await expect(page.getByText('Старый локальный проект')).toHaveCount(0)
   api.failReads(false)

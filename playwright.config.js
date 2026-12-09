@@ -5,6 +5,7 @@ const appUrl = 'http://127.0.0.1:5187' + appBase
 
 export default defineConfig({
   testDir: './tests/browser',
+  outputDir: './test-results/e2e',
   testMatch: '**/workspace.spec.js',
   reporter: 'list',
   use: { ...devices['Desktop Chrome'], baseURL: appUrl, trace: 'retain-on-failure' },
