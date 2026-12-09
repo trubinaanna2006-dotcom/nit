@@ -8,7 +8,11 @@ export default defineConfig({
   outputDir: './test-results/e2e',
   testMatch: '**/workspace.spec.js',
   reporter: 'list',
-  use: { ...devices['Desktop Chrome'], baseURL: appUrl, trace: 'retain-on-failure' },
+  use: { baseURL: appUrl, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 5187 --strictPort --base ' + appBase,
     url: appUrl,

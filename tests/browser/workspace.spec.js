@@ -56,9 +56,88 @@ async function expectCalculations(page) {
   await expect(page.getByText(/Попробуйте спицы на 0,25–0,5 мм толще/)).toBeVisible()
 }
 
+const chocolate = 'rgb(73, 51, 43)'
+const terracotta = 'rgb(185, 71, 50)'
+const white = 'rgb(255, 255, 255)'
+const muted = 'rgb(112, 93, 83)'
+const destructive = 'rgb(166, 47, 50)'
+
+async function expectIconColor(control, color) {
+  const icon = control.locator('svg')
+  await expect(icon).toBeVisible()
+  await expect(icon).toHaveCSS('color', color)
+  await expect(icon).toHaveAttribute('stroke', 'currentColor')
+}
+
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
   test.describe(`Основной сценарий при ширине ${viewport.width}px`, () => {
     test.use({ viewport })
+
+    test('сохраняет цвета и оформление интерактивных элементов', async ({ page }) => {
+      const button = name => page.getByRole('button', { name, exact: true })
+      await login(page)
+      await createProject(page)
+      await page.mouse.move(0, 0)
+
+      const back = button('К списку проектов')
+      const edit = button('Редактировать')
+      await expect(back).toHaveCSS('color', chocolate)
+      await expect(edit).toHaveCSS('color', chocolate)
+      await expectIconColor(edit, chocolate)
+      await expect(button('Убавить один ряд')).toBeDisabled()
+      await expect(button('Убавить один ряд')).toHaveCSS('opacity', '0.5')
+      await expect(button('Добавить один ряд')).toHaveCSS('background-color', terracotta)
+      await expect(button('Добавить один ряд')).toHaveCSS('color', white)
+
+      await edit.click()
+      await page.mouse.move(0, 0)
+      const editDialog = page.getByRole('dialog', { name: 'Редактировать проект' })
+      await expect(editDialog.getByLabel('Название изделия (обязательно)')).toHaveCSS('color', chocolate)
+      await expect(editDialog.getByLabel('Тип изделия')).toHaveCSS('color', chocolate)
+      await expect(editDialog.locator('[data-slot="native-select-icon"]')).toHaveCSS('color', muted)
+      await expect(button('Сохранить изменения')).toHaveCSS('color', white)
+      await expect(button('Сохранить изменения')).toHaveCSS('background-color', terracotta)
+      await expect(button('Отмена')).toHaveCSS('color', terracotta)
+      await button('Отмена').click()
+
+      const care = page.locator('.fiber-care > summary')
+      await expect(care).toHaveCSS('color', chocolate)
+      await expect(care.locator('.fiber-chevron')).toHaveCSS('color', chocolate)
+      await care.click()
+      await expect(woolRow(page).getByLabel('Волокно', { exact: true })).toHaveCSS('color', chocolate)
+      await expect(woolRow(page).getByLabel('Доля, %')).toHaveCSS('color', chocolate)
+      const addFiber = button('Добавить волокно')
+      await expect(addFiber).toHaveCSS('color', terracotta)
+      await expectIconColor(addFiber, terracotta)
+      await addFiber.click()
+      await expectIconColor(button('Удалить волокно 2'), terracotta)
+      await expectIconColor(button('Удалить проект'), chocolate)
+
+      await back.click()
+      const remove = button(`Удалить проект «${project}»`)
+      await expectIconColor(remove, muted)
+      await remove.click()
+      await page.mouse.move(0, 0)
+      await expect(page.getByRole('dialog', { name: 'Удалить проект?' })).toBeVisible()
+      await expect(button('Удалить')).toHaveCSS('background-color', destructive)
+      await expect(button('Удалить')).toHaveCSS('color', white)
+      await button('Отмена').click()
+
+      const profile = button('Мой профиль')
+      await expectIconColor(profile, chocolate)
+      await profile.click()
+      const profileDialog = page.getByRole('dialog', { name: 'Мой профиль' })
+      await expect(profileDialog.getByLabel('Email', { exact: true })).toHaveCSS('color', chocolate)
+      await expect(button('Сохранить')).toHaveCSS('color', white)
+      await expect(button('Выйти')).toHaveCSS('color', terracotta)
+      await button('Выйти').click()
+      await page.mouse.move(0, 0)
+      await expect(button('Забыли пароль?')).toHaveCSS('color', terracotta)
+      await expect(button('Зарегистрироваться')).toHaveCSS('color', terracotta)
+      await expect(page.getByLabel('Пароль', { exact: true })).toHaveCSS('color', chocolate)
+      await expect(button('Войти')).toHaveCSS('color', white)
+      await expect(button('Войти')).toHaveCSS('background-color', terracotta)
+    })
 
     test('сохраняет состав, образцы и прогресс после перезагрузки', async ({ page }) => {
       await login(page)

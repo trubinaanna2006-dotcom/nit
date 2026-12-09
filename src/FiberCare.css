@@ -13,6 +13,7 @@
   min-height: 44px;
   cursor: pointer;
   list-style: none;
+  color: var(--foreground);
   font: 700 16px/22px var(--font-heading);
 }
 

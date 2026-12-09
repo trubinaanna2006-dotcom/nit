@@ -42,7 +42,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://nit-test.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_isolated
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
         env:
           PLAYWRIGHT_PAGES: '1'
